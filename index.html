@@ -65,7 +65,7 @@ section.how h2 { font-size: 28px; letter-spacing: -.03em; font-weight: 600; }
 .step p { color: var(--ink-2); font-size: 14.5px; }
 footer { border-top: 1px solid var(--line); padding: 22px 0 40px; font-size: 13.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 footer a { color: var(--ink-2); }
-@media (max-width: 920px) { .hero { grid-template-columns: minmax(0, 1fr); } .chat { position: static; height: 600px; } .steps { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 920px) { .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; } .chips button { white-space: nowrap; flex: none; } .hero { grid-template-columns: minmax(0, 1fr); } .chat { position: static; height: 600px; } .steps { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .msg, .typing i { animation: none; } .log { scroll-behavior: auto; } }
 </style>
 </head>

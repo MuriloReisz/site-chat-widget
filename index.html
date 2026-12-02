@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A website help chat that answers from your FAQ · Demo by Murilo Reis</title>
+<meta name="description" content="Demo of a website help chat for a small business: it answers from the business's own FAQ, shows where each answer came from, and takes a callback when it isn't sure.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
+<style>
+:root { --paper: #f2f4f8; --card: #fff; --ink: #121826; --ink-2: #4a5468; --ink-3: #697387; --line: #dfe4ee; --brand: #1b3fbf; --brand-2: #ffc629; --ok: #1f7a52; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 15.5px/1.55 Geist, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 28px; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 8px; }
+.top { padding: 22px 0; font-size: 14px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.top a { color: var(--ink-2); }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 430px); gap: 48px; align-items: start; padding: 30px 0 70px; }
+h1 { font-size: clamp(34px, 4.6vw, 56px); line-height: 1.04; letter-spacing: -.04em; font-weight: 650; }
+.hero p.lede { margin-top: 18px; font-size: 18px; color: var(--ink-2); max-width: 520px; }
+.points { margin-top: 28px; display: grid; gap: 14px; max-width: 520px; }
+.point { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start; }
+.point svg { width: 34px; height: 34px; padding: 8px; border-radius: 10px; background: #e6ebfb; color: var(--brand); }
+.point b { display: block; font-weight: 600; }
+.point span { color: var(--ink-2); font-size: 14.5px; }
+.try { margin-top: 26px; font-size: 14px; color: var(--ink-3); }
+.honest { margin-top: 30px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 12px; font-size: 13.5px; color: var(--ink-2); max-width: 520px; background: rgba(255,255,255,.5); }
+
+/* the widget */
+.chat { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 40px 90px -40px rgba(18,24,38,.45), 0 0 0 6px rgba(255,255,255,.7); overflow: hidden; display: flex; flex-direction: column; height: 640px; position: sticky; top: 20px; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--brand); color: #fff; }
+.chat-head .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--brand-2); display: grid; place-items: center; color: var(--brand); font-weight: 700; }
+.chat-head b { display: block; font-size: 15px; }
+.chat-head small { font-size: 12.5px; opacity: .85; }
+.chat-head small i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6ee7a8; margin-right: 6px; }
+.log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f7f8fb; scroll-behavior: smooth; }
+.msg { max-width: 86%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.5; animation: pop .22s cubic-bezier(.2,.8,.2,1); }
+.msg.bot { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 6px; align-self: flex-start; }
+.msg.me { background: var(--brand); color: #fff; border-bottom-right-radius: 6px; align-self: flex-end; }
+.msg .src { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); padding-top: 7px; width: 100%; }
+.msg .src::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.msg a.call { display: inline-block; margin-top: 8px; background: var(--brand-2); color: var(--ink); font-weight: 600; padding: 7px 12px; border-radius: 9px; text-decoration: none; font-size: 13.5px; }
+.typing { align-self: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; display: flex; gap: 4px; }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); animation: blink 1s infinite; }
+.typing i:nth-child(2) { animation-delay: .15s; } .typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+@keyframes pop { from { opacity: 0; transform: translateY(6px); } }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 14px 0; background: var(--card); border-top: 1px solid var(--line); }
+.chips button { font: inherit; font-size: 13px; border: 1px solid var(--line); background: #f7f8fb; color: var(--ink-2); border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.chips button:hover { border-color: var(--brand); color: var(--brand); }
+form.ask { display: flex; gap: 8px; padding: 10px 14px 14px; background: var(--card); }
+form.ask input { flex: 1; font: inherit; font-size: 14.5px; border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; min-width: 0; }
+form.ask button { font: inherit; font-weight: 600; border: 0; background: var(--ink); color: #fff; border-radius: 12px; padding: 0 16px; cursor: pointer; }
+.cb { display: grid; gap: 8px; margin-top: 8px; }
+.cb input { font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; }
+.cb button { font: inherit; font-weight: 600; border: 0; background: var(--brand); color: #fff; border-radius: 10px; padding: 9px; cursor: pointer; }
+.foot-note { font-size: 11.5px; color: var(--ink-3); text-align: center; padding: 0 14px 10px; background: var(--card); }
+
+section.how { padding: 10px 0 70px; }
+section.how h2 { font-size: 28px; letter-spacing: -.03em; font-weight: 600; }
+.steps { margin-top: 20px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.step { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+.step b { display: block; margin-bottom: 6px; }
+.step p { color: var(--ink-2); font-size: 14.5px; }
+footer { border-top: 1px solid var(--line); padding: 22px 0 40px; font-size: 13.5px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+footer a { color: var(--ink-2); }
+@media (max-width: 920px) { .hero { grid-template-columns: minmax(0, 1fr); } .chat { position: static; height: 600px; } .steps { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .msg, .typing i { animation: none; } .log { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span>Demo by <a href="https://muriloreisz.com/">Murilo Reis</a>, AI &amp; Automation Engineer in Cork</span><span>Tallowford Plumbing &amp; Heating is a <a href="https://muriloreisz.com/concept-sites/plumber/">made-up business</a></span></div>
+  <div class="hero">
+    <div>
+      <h1>A help chat that answers at 11pm, from your own FAQ.</h1>
+      <p class="lede">Most website chats either say nothing useful or make things up. This one answers only from what the business has written down, shows where the answer came from, and takes a callback when it isn't sure.</p>
+      <div class="points">
+        <div class="point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg><span><b>Answers from your words</b>Each reply comes from one FAQ entry, and the chat names it.</span></div>
+        <div class="point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 2.6 17.5A2 2 0 0 0 4.3 20.5h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg><span><b>Knows what's urgent</b>Gas smells and burst pipes get the safety steps and the phone number first.</span></div>
+        <div class="point"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span><b>Hands over when it should</b>If the question isn't covered, it asks for a name and number instead of guessing.</span></div>
+      </div>
+      <p class="try">Try asking "do you fix boilers on Sundays", "my pipe burst" or "how much is a callout".</p>
+      <p class="honest">How this demo works: it runs in your browser and matches questions to the FAQ with word scoring, so there's no AI service and nothing you type leaves the page. For a client I can add an AI model behind the same rules, still limited to their own answers. The callback form here doesn't send anything.</p>
+    </div>
+
+    <div class="chat" aria-label="Tallowford help chat (demo)">
+      <div class="chat-head"><span class="logo">T</span><span><b>Tallowford help</b><small><i></i>Answers from our FAQ, any hour</small></span></div>
+      <div class="log" data-log role="log" aria-live="polite"></div>
+      <div class="chips" data-chips></div>
+      <form class="ask" data-ask><label class="sr" for="q" style="position:absolute;left:-9999px">Your question</label><input id="q" autocomplete="off" placeholder="Ask about boilers, leaks, prices…" maxlength="300"><button type="submit">Send</button></form>
+      <p class="foot-note">Demo for a made-up business. Nothing you type is sent anywhere.</p>
+    </div>
+  </div>
+
+  <section class="how">
+    <h2>What a business gets</h2>
+    <div class="steps">
+      <div class="step"><b>Your FAQ, written once</b><p>We write down the questions customers really ask: prices, areas, hours, what to do in an emergency. That becomes the only thing the chat can say.</p></div>
+      <div class="step"><b>A chat on every page</b><p>One small script on your site. It matches your colours, works on phones, and keeps its answers short.</p></div>
+      <div class="step"><b>Callbacks to your inbox</b><p>When it can't answer, it collects a name and number and sends them to your email or CRM, so evening enquiries aren't lost.</p></div>
+    </div>
+  </section>
+  <footer><span>Tallowford Plumbing &amp; Heating is a made-up business. Prices and numbers on this page are examples.</span><a href="https://github.com/MuriloReisz/site-chat-widget">Source on GitHub</a></footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // The business's FAQ: the only things the chat can say. Example content for a made-up business.
+  const FAQ = [
+    { id: "gas", title: "Smell of gas", urgent: true, keys: "gas smell smells leak gassy rotten egg fumes",
+      a: "If you smell gas, leave the building, don't use switches or flames, and call Gas Networks Ireland's emergency line on 1800 20 50 50. That's a job for them, not us. Once they've made it safe, we can repair or replace the appliance." },
+    { id: "burst", title: "Burst pipe or bad leak", urgent: true, keys: "burst pipe leak leaking water flooding flood dripping ceiling gushing stopcock",
+      a: "Turn off the water at the stopcock first (usually under the kitchen sink), switch off the electrics near the water, and open the cold taps to drain the pipes. Then call us on 021 000 0000 (placeholder): burst pipes are same-day." },
+    { id: "boiler", title: "Boiler not working", keys: "boiler heating radiator radiators cold hot water no heat broken pressure error code",
+      a: "First check the boiler pressure (it should be about 1 to 1.5 bar) and that the timer and thermostat are on. If it still won't fire, book a callout and tell us the make and any error code, so we bring the right parts." },
+    { id: "hours", title: "Opening hours and weekends", keys: "open hours weekend weekends sunday saturday evening night late bank holiday when time",
+      a: "Normal hours are Monday to Friday, 8am to 6pm. Emergencies like burst pipes or no heat for a vulnerable person are covered evenings and weekends, including Sundays, at the emergency rate." },
+    { id: "price", title: "Prices and callout fee", keys: "price prices cost costs how much charge callout fee quote rate expensive euro",
+      a: "Example prices for this concept: a standard callout is €85 including the first half hour, then €30 per half hour. Evenings and weekends are €120 for the callout. Bigger jobs get a written quote before we start." },
+    { id: "area", title: "Areas covered", keys: "area areas cover covered where location cork county town come travel ballincollig carrigaline cobh midleton",
+      a: "We cover Cork city and towns within about 30 minutes: Ballincollig, Carrigaline, Cobh, Midleton and Blarney. Further out, ask us and we'll tell you honestly if we can get there." },
+    { id: "service", title: "Boiler service", keys: "service servicing annual yearly check safety maintenance",
+      a: "We service gas and oil boilers once a year. It takes about an hour, and you get a written record. Booking for September or October means you're ready before the cold." },
+    { id: "pay", title: "Paying", keys: "pay payment card cash invoice bank transfer revolut",
+      a: "You can pay by card on the day, by bank transfer, or by invoice for landlords and businesses." },
+    { id: "grant", title: "Heat pumps and grants", keys: "heat pump pumps grant seai grants insulation upgrade",
+      a: "We fit heat pumps, and the SEAI may give a grant towards one. Grants change, so check the current amount on seai.ie before you plan around it. We'll do the survey and the paperwork with you." },
+  ];
+  const SAFE = new Set("a an the and or i my me is are do does you your we our it to of for in on at be can what how when where who will with this that there have has get any".split(" "));
+  const words = (s) => s.toLowerCase().replace(/[^a-z0-9€ ]+/g, " ").split(/\s+/).filter((w) => w && !SAFE.has(w));
+  const stem = (w) => w.replace(/(ing|ed|es|s)$/, "");
+  const index = FAQ.map((f) => ({ f, terms: new Set(words(f.keys + " " + f.title).map(stem)) }));
+
+  function answer(q) {
+    const qs = words(q).map(stem);
+    if (!qs.length) return null;
+    // Score every entry; a question can touch two topics ("boilers on Sundays"), so answer up to two.
+    const hits = index.map(({ f, terms }) => ({ f, s: qs.reduce((n, w) => n + (terms.has(w) ? (f.urgent ? 1.5 : 1) : 0), 0) }))
+      .filter((h) => h.s >= 1).sort((x, y) => y.s - x.s);
+    if (!hits.length) return null;
+    // An emergency answer stands alone so the safety steps aren't buried.
+    return hits[0].f.urgent ? [hits[0].f] : hits.slice(0, 2).map((h) => h.f);
+  }
+
+  const log = document.querySelector("[data-log]");
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const add = (html, who) => { const d = document.createElement("div"); d.className = "msg " + who; d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight; return d; };
+  function reply(q) {
+    add(esc(q), "me");
+    const t = document.createElement("div"); t.className = "typing"; t.innerHTML = "<i></i><i></i><i></i>"; log.appendChild(t); log.scrollTop = log.scrollHeight;
+    setTimeout(() => {
+      t.remove();
+      const found = answer(q);
+      if (found) {
+        const f = found[0];
+        const body = found.map((e) => esc(e.a)).join("<br><br>");
+        add(`${body}${f.id === "burst" ? '<br><a class="call" href="#" onclick="return false">Call 021 000 0000 (placeholder)</a>' : ""}<span class="src">From our FAQ: ${found.map((e) => esc(e.title)).join(" + ")}</span>`, "bot");
+      } else {
+        const m = add(`I don't have an answer for that in our FAQ, and I'd rather not guess. Leave your name and number and someone will call you back.
+          <form class="cb" onsubmit="this.outerHTML='<p style=&quot;margin-top:8px;color:#1f7a52;font-weight:600&quot;>Thanks. In a real setup this goes straight to the team. (Demo: nothing was sent.)</p>';return false"><input required placeholder="Your name" aria-label="Your name"><input required type="tel" placeholder="Phone number" aria-label="Phone number"><button>Ask for a callback</button></form>`, "bot");
+      }
+    }, reduce ? 0 : 650);
+  }
+  document.querySelector("[data-ask]").addEventListener("submit", (e) => { e.preventDefault(); const i = e.target.querySelector("input"); const q = i.value.trim(); if (q) { reply(q); i.value = ""; } });
+  const chips = ["My pipe burst", "Do you work Sundays?", "How much is a callout?", "Do you cover Cobh?", "Can you fit solar panels?"];
+  document.querySelector("[data-chips]").innerHTML = chips.map((c) => `<button type="button">${c}</button>`).join("");
+  document.querySelector("[data-chips]").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) reply(b.textContent); });
+  add("Hi, I'm Tallowford's help chat. I answer from our own FAQ, so ask me about boilers, leaks, prices or areas.", "bot");
+})();
+</script>
+</body>
+</html>
